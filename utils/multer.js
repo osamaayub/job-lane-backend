@@ -1,12 +1,14 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 
 // Define storage settings
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    // Ensure the upload folder exists, create it if not
-    const uploadDir = 'uploads/';
+    // Write to the OS temp folder: it is the only writable path on Vercel serverless.
+    // Files are uploaded to Cloudinary right after, so they do not need to persist.
+    const uploadDir = path.join(os.tmpdir(), 'job-lane-uploads');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
