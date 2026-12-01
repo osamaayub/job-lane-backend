@@ -1,5 +1,5 @@
 const User = require('../models/UserModel')
-const bcrypt = require('bcrypt')
+const bcrypt = require('bcryptjs')
 const {hashPassword,comparePassword}=require("../utils");
 const { createToken } = require('../middlewares/auth')
 const cloudinary = require('cloudinary').v2;
