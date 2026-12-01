@@ -1,122 +1,164 @@
-# HubHive
+# Job Lane API
 
-<p align="center">
-  <img src="https://socialify.git.ci/osamaayub/HubHive/image?forks=1&issues=1&language=1&name=1&owner=1&pulls=1&stargazers=1&theme=Dark" alt="HubHive" width="640" height="320" />
-</p>
+REST API for **Job Lane** (also called HubHive), a full-stack job portal. Applicants sign up with an avatar and resume, browse and save jobs, and apply. Admins manage every user, job and application. Built with **Node.js, Express and MongoDB**, with files stored on **Cloudinary**, and deployed as a serverless function on **Vercel**.
 
-[![Hits](https://hits.sh/github.com/osamaayub/HubHive.svg?color=116acc)](https://hits.sh/github.com/osamaayub/HubHive/)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_7-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT-000000?style=flat-square&logo=jsonwebtokens)
+![Cloudinary](https://img.shields.io/badge/Files-Cloudinary-3448C5?style=flat-square&logo=cloudinary&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square&logo=vercel)
 
-**HubHive** is a full-stack job application portal built using the **MERN stack** to streamline the job application process for job seekers and employers.
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Live Demo](#live-demo)
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Installation](#installation)
-  - [Prerequisites](#prerequisites)
-  - [Setup Instructions](#setup-instructions)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## Overview
-
-HubHive enables job seekers to manage applications, employers to post job listings, and administrators to oversee platform data. This application demonstrates full-stack development, secure authentication, and responsive design for an intuitive user experience.
-
----
-
-## Live Demo
-**Will be updated shortly**
-Check out the live demo here: [HubHive Live Demo](https://job-lane-backend.vercel.app/)
-
-> **Note**: The live demo may be hosted on a free tier, so please allow a few seconds for initial loading.
+**Base URL:** `https://job-lane-backend.vercel.app/api/v1`
+**Frontend:** [Job-lane-frontend](https://github.com/osamaayub/Job-lane-frontend) · **Full project:** [JobLane](https://github.com/osamaayub/JobLane)
 
 ---
 
 ## Features
 
-- **User Authentication and Authorization**: Secure login, registration, and role-based access.
-- **Job Search and Filtering**: Find jobs by Jobtitle, salary, and companyName and jobCategory.
-- **Job Application Tracking**: save jobs, track applications, and monitor status.
-- **Resume Management**: Upload and manage resumes.
-- **Profile Management**: Update user profiles, change password and delete Account,save jobs.
-- **Admin Dashboard**: Manage users, jobs, and applications.
-- **Job Posting**: Employers can post job openings.
-- **Responsive Design**: Optimized for mobile, tablet, and desktop views.
+- **JWT authentication.** Tokens are signed with `JWT_SECRET`, valid for 5 days, and sent as `Authorization: Bearer <token>`.
+- **Role-based access.** Two roles, `applicant` and `admin`. Admin routes are guarded by an `authorizationRoles("admin")` middleware.
+- **Password security.** Passwords are hashed with bcrypt (`bcryptjs`, 10 salt rounds) before they are stored.
+- **File uploads.** Avatars, resumes and company logos are received with multer (10 MB limit; JPEG, PNG or PDF only) and stored on Cloudinary.
+- **Job board.** Public job listing and detail endpoints, plus saved jobs for signed-in users.
+- **Applications.** Applicants apply to a job and track status (`pending`, `accepted`, `rejected`). Admins review and update them.
+- **Admin console API.** Full CRUD over users, jobs and applications.
+- **Serverless-ready.** The Express app is exported for Vercel and still runs as a normal server locally.
 
----
+## Architecture
 
-## Technologies Used
+```mermaid
+flowchart LR
+  C[React client] -->|JSON + Bearer token| V[Vercel function<br/>api/server.js]
+  V --> R[Routes]
+  R --> M[Middleware<br/>isAuthenticated, authorizationRoles, multer]
+  M --> CT[Controllers]
+  CT --> DB[(MongoDB<br/>Mongoose)]
+  CT --> CL[Cloudinary]
+```
 
-### Frontend
-- **React.js**: User interface library.
-- **Redux**: State management.
-- **Tailwind CSS, Material UI, Mantine UI**: Modern and responsive styling.
+### Data model
 
-### Backend
-- **Node.js**: JavaScript runtime.
-- **Express.js**: Server framework.
+| Model | Key fields |
+| --- | --- |
+| `User` | name, email, hashed password, avatar, resume, role (`applicant` or `admin`), saved jobs, applied jobs |
+| `Job` | title, description, company name and logo, location, skills required, category, salary, experience, employment type (`full-time`, `part-time`, `contract`, `internship`), status (`active` or `closed`) |
+| `Application` | job, applicant, applicant's resume, status (`pending`, `accepted`, `rejected`) |
 
-### Database
-- **MongoDB**: NoSQL database for data storage.
+## API reference
 
-### Cloud Services
-- **Cloudinary**: Cloud storage for image handling.
+All routes are prefixed with `/api/v1`. 🔒 needs a valid token, 👑 needs the `admin` role.
 
-### Additional Tools
-- **Git & GitHub**: Version control and collaboration.
+### Auth and profile
 
----
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/register` | Create an account. `multipart/form-data` with `avatar` and `resume` files |
+| POST | `/login` | Sign in and receive a JWT |
+| GET | `/isLogin` 🔒 | Check whether the token is valid |
+| GET | `/me` 🔒 | Current user's profile |
+| PUT | `/changePassword` 🔒 | Change password |
+| PUT | `/updateProfile` 🔒 | Update profile, optionally with `newAvatar` and `newResume` files |
+| DELETE | `/deleteAccount` 🔒 | Delete the account |
 
-## Installation
+### Jobs
 
-### Prerequisites
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/jobs` | List all jobs |
+| GET | `/job/:id` | Job details |
+| POST | `/create/job` 🔒 | Create a job with a `companyLogo` file |
+| GET | `/saveJob/:id` 🔒 | Save or unsave a job |
+| GET | `/getSavedJobs` 🔒 | The user's saved jobs |
 
-Ensure you have the following installed:
--  **React.js**:[React](https://react.dev)
-- **Node.js**: [Download from nodejs.org](https://nodejs.org)
-- **MongoDB**: Use MongoDB Atlas or a local MongoDB instance. [Setup MongoDB](https://www.mongodb.com/)
-- **Cloudinary Account**: [Sign up at cloudinary.com](https://cloudinary.com)
+### Applications
 
-### Setup Instructions
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/createApplication/:id` 🔒 | Apply to job `:id` |
+| GET | `/getAllApplication` 🔒 | The user's applications |
+| GET | `/singleApplication/:id` 🔒 | One application |
+| DELETE | `/deleteApplication/:id` 🔒 | Withdraw an application |
 
-1. **Clone the repository**:
+### Admin 👑
 
-   ```bash
-   git clone https://github.com/osamaayub/HubHive.git
-   cd HubHive
-2.  **Install Dependencies for Both Frontend and Backend:**
-3.  
-    npm install
-    <hr>
-4.  **Enviroment Configuration:**
-  **create a .env file and add the following variables:**
-     <hr>
-   ```bash
-    MongoDB_URI=""
-    JWT_SECRET=""
-   JWT_SECRET_EXPIRIES_IN=""
-    CLOUDINARY_CLOUDNAME=""
-   CLOUDINARY_API_SECRET=""
-   PORT=" "
- ```
- <hr>
-5. **Start the Development:**
-       npm run dev
-     The frontend will be accessible at http://localhost:5173.
-      The backend will be accessible at http://localhost:portNumber (or the specified PORT in .env)
-      <hr>
-   
-6. **Contributing:**
- Contributions are welcome! Feel free to submit issues, request new features, or create pull requests.
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/admin/allUsers`, `/admin/allJobs`, `/admin/allApp` | List users, jobs or applications |
+| GET, PUT, DELETE | `/admin/getUser/:id`, `/admin/updateUser/:id`, `/admin/deleteUser/:id` | Manage a user |
+| GET, PUT, DELETE | `/admin/getJob/:id`, `/admin/updateJob/:id`, `/admin/deleteJob/:id` | Manage a job (replacing a logo also removes the old one from Cloudinary) |
+| GET, PUT, DELETE | `/admin/getApplication/:id`, `/admin/updateApplication/:id`, `/admin/deleteApplication/:id` | Review and update applications |
 
-1. **Fork the repository.**
-2. **Create your feature branch (git checkout -b feature/AmazingFeature)**.
-3. **Commit your changes (git commit -m 'Add some AmazingFeature')**.
-4. **Push to the branch (git push origin feature/AmazingFeature).**
-5. **Open a pull request.**
+**Example**
+
+```bash
+curl -X POST https://job-lane-backend.vercel.app/api/v1/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"your-password"}'
+
+curl https://job-lane-backend.vercel.app/api/v1/me \
+  -H "Authorization: Bearer <token>"
+```
+
+## Getting started
+
+**Requirements:** Node.js 20 or newer, a MongoDB database (local or Atlas) and a Cloudinary account.
+
+```bash
+git clone https://github.com/osamaayub/job-lane-backend.git
+cd job-lane-backend
+npm install
+```
+
+Create `config/config.env`, which is the file `api/server.js` loads:
+
+```dotenv
+MONGO_URI=mongodb+srv://USER:PASSWORD@cluster.mongodb.net/joblane
+JWT_SECRET=a-long-random-string
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+PORT=5000
+```
+
+Run it:
+
+```bash
+npm run dev     # with nodemon
+npm start       # plain node
+```
+
+The API listens on `http://localhost:5000`. `GET /` returns `"I am working"` as a health check.
+
+## Project structure
+
+```
+api/server.js        App setup, middleware, routes; exported for Vercel
+config/database.js   MongoDB connection
+controllers/         User, Job, Application and Admin handlers
+middlewares/         JWT auth, role checks, error handler
+models/              User, Job and Application schemas
+routes/              Route definitions
+utils/               Password hashing helpers, multer upload config
+vercel.json          Serverless build and rewrites
+```
+
+## Deployment
+
+The API runs on Vercel through `vercel.json`, which builds `api/server.js` with `@vercel/node` and rewrites every path to it. Set the same environment variables in the Vercel project settings. Uploads are written to the OS temp folder before going to Cloudinary, because `/tmp` is the only writable path in a serverless function.
+
+## Roadmap
+
+- [ ] Add a test suite (Jest and Supertest) and a GitHub Actions workflow
+- [ ] Exclude the password hash from user responses (`select: false` on the schema)
+- [ ] Validate request bodies (for example with zod or express-validator)
+- [ ] Add pagination and search query parameters to `GET /jobs`
+- [ ] Restrict CORS to the frontend's domain instead of `*`
+- [ ] Rate-limit `/login` and `/register`
+- [ ] Use `POST` for the save-job toggle instead of `GET`
+
+## Author
+
+**Osama Ayub**, Full-Stack Software Engineer
+
+[Portfolio](https://osamaayubdev.vercel.app) · [GitHub](https://github.com/osamaayub) · [LinkedIn](https://www.linkedin.com/in/osama-ayub/)
